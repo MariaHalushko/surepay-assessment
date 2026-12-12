@@ -1,0 +1,13 @@
+*.csv
+*.zip
+data/
+artifacts/
+.venv/
+.git/
+.github/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+notebooks/
+tests/
+docs/

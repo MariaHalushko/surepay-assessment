@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 760" width="1460" height="760" font-family="Helvetica, Arial, sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker>
+<marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="white"/>
+<rect x="15" y="30" width="1430" height="180" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+<text x="32" y="52" font-size="13" font-weight="700" fill="#4b5563" letter-spacing="0.5">REAL-TIME PATH  ·  every payment, answer in ~50 ms</text>
+<rect x="15" y="248" width="1430" height="232" rx="14" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+<text x="178" y="270" font-size="13" font-weight="700" fill="#4b5563" letter-spacing="0.5">STREAMING AND STORAGE  ·  continuous</text>
+<rect x="15" y="520" width="1430" height="190" rx="14" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+<text x="32" y="542" font-size="13" font-weight="700" fill="#4b5563" letter-spacing="0.5">OFFLINE PATH  ·  scheduled, or when monitoring sees drift</text>
+<rect x="35.0" y="112" width="230" height="66" rx="8" fill="white" stroke="#6b7280" stroke-width="2"/>
+<text x="150" y="141" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">Payment service</text>
+<text x="150" y="161" font-size="12" fill="#4b5563" text-anchor="middle">asks for a score before authorising</text>
+<rect x="615.0" y="112" width="230" height="66" rx="8" fill="white" stroke="#2563eb" stroke-width="2"/>
+<text x="730" y="141" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">SageMaker endpoint</text>
+<text x="730" y="161" font-size="12" fill="#4b5563" text-anchor="middle">features + Isolation Forest</text>
+<circle cx="843.0" cy="114" r="11" fill="#2563eb"/>
+<text x="843.0" y="118.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">4</text>
+<rect x="1195.0" y="112" width="230" height="66" rx="8" fill="white" stroke="#2563eb" stroke-width="2"/>
+<text x="1310" y="141" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">Decision service</text>
+<text x="1310" y="161" font-size="12" fill="#4b5563" text-anchor="middle">thresholds + business rules</text>
+<circle cx="1423.0" cy="114" r="11" fill="#2563eb"/>
+<text x="1423.0" y="118.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">4</text>
+<path d="M265.0,145 L613.0,145" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="388.5" y="134" width="103.0" height="18" rx="4" fill="white" opacity="0.95"/>
+<text x="440.0" y="148" font-size="12" fill="#374151" text-anchor="middle" font-style="italic">score request</text>
+<path d="M845.0,145 L1193.0,145" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="968.5" y="134" width="103.0" height="18" rx="4" fill="white" opacity="0.95"/>
+<text x="1020.0" y="148" font-size="12" fill="#374151" text-anchor="middle" font-style="italic">anomaly score</text>
+<path d="M1310,112 L1310,88 L150,88 L150,113" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="647.0" y="77" width="166.0" height="18" rx="4" fill="white" opacity="0.95"/>
+<text x="730" y="91" font-size="12" fill="#374151" text-anchor="middle" font-style="italic">allow / review / block</text>
+<rect x="35.0" y="286" width="230" height="66" rx="8" fill="white" stroke="#16a34a" stroke-width="2"/>
+<text x="150" y="315" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">Kinesis Data Streams</text>
+<text x="150" y="335" font-size="12" fill="#4b5563" text-anchor="middle">every transaction event</text>
+<circle cx="263.0" cy="288" r="11" fill="#16a34a"/>
+<text x="263.0" y="292.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">1</text>
+<rect x="325.0" y="286" width="230" height="66" rx="8" fill="white" stroke="#16a34a" stroke-width="2"/>
+<text x="440" y="315" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">Managed Flink</text>
+<text x="440" y="335" font-size="12" fill="#4b5563" text-anchor="middle">rolling per-account features</text>
+<circle cx="553.0" cy="288" r="11" fill="#16a34a"/>
+<text x="553.0" y="292.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">2</text>
+<rect x="615.0" y="286" width="230" height="66" rx="8" fill="white" stroke="#16a34a" stroke-width="2"/>
+<text x="730" y="315" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">Feature Store (online)</text>
+<text x="730" y="335" font-size="12" fill="#4b5563" text-anchor="middle">millisecond reads</text>
+<circle cx="843.0" cy="288" r="11" fill="#16a34a"/>
+<text x="843.0" y="292.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">2</text>
+<rect x="325.0" y="392" width="230" height="66" rx="8" fill="white" stroke="#16a34a" stroke-width="2"/>
+<text x="440" y="421" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">Data Firehose</text>
+<text x="440" y="441" font-size="12" fill="#4b5563" text-anchor="middle">stream into Parquet files</text>
+<circle cx="553.0" cy="394" r="11" fill="#16a34a"/>
+<text x="553.0" y="398.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">1</text>
+<rect x="615.0" y="392" width="230" height="66" rx="8" fill="white" stroke="#16a34a" stroke-width="2"/>
+<text x="730" y="421" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">S3 data lake</text>
+<text x="730" y="441" font-size="12" fill="#4b5563" text-anchor="middle">Parquet + Glue Catalog</text>
+<circle cx="843.0" cy="394" r="11" fill="#16a34a"/>
+<text x="843.0" y="398.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">1</text>
+<rect x="905.0" y="392" width="230" height="66" rx="8" fill="white" stroke="#16a34a" stroke-width="2"/>
+<text x="1020" y="421" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">Fraud labels</text>
+<text x="1020" y="441" font-size="12" fill="#4b5563" text-anchor="middle">analysts, chargebacks (late)</text>
+<circle cx="1133.0" cy="394" r="11" fill="#16a34a"/>
+<text x="1133.0" y="398.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">5</text>
+<path d="M150,178 L150,284" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="81.0" y="225.0" width="138.0" height="18" rx="4" fill="white" opacity="0.95"/>
+<text x="150" y="239.0" font-size="12" fill="#374151" text-anchor="middle" font-style="italic">transaction events</text>
+<path d="M690,286 L690,180" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="628.0" y="225.0" width="124.0" height="18" rx="4" fill="white" opacity="0.95"/>
+<text x="690" y="239.0" font-size="12" fill="#374151" text-anchor="middle" font-style="italic">account features</text>
+<path d="M265.0,319 L323.0,319" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M555.0,319 L613.0,319" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M150,352 L150,425 L323.0,425" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M555.0,425 L613.0,425" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M905.0,425 L847.0,425" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="325.0" y="562" width="230" height="66" rx="8" fill="white" stroke="#d97706" stroke-width="2"/>
+<text x="440" y="591" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">Model Monitor + CloudWatch</text>
+<text x="440" y="611" font-size="12" fill="#4b5563" text-anchor="middle">drift, alert rate, latency</text>
+<circle cx="553.0" cy="564" r="11" fill="#d97706"/>
+<text x="553.0" y="568.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">5</text>
+<rect x="615.0" y="562" width="230" height="66" rx="8" fill="white" stroke="#d97706" stroke-width="2"/>
+<text x="730" y="591" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">EMR Serverless (Spark)</text>
+<text x="730" y="611" font-size="12" fill="#4b5563" text-anchor="middle">features + training sample</text>
+<circle cx="843.0" cy="564" r="11" fill="#d97706"/>
+<text x="843.0" y="568.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">3</text>
+<rect x="905.0" y="562" width="230" height="66" rx="8" fill="white" stroke="#d97706" stroke-width="2"/>
+<text x="1020" y="591" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">SageMaker Pipelines</text>
+<text x="1020" y="611" font-size="12" fill="#4b5563" text-anchor="middle">validate, train, evaluate</text>
+<circle cx="1133.0" cy="564" r="11" fill="#d97706"/>
+<text x="1133.0" y="568.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">3</text>
+<rect x="1195.0" y="562" width="230" height="66" rx="8" fill="white" stroke="#d97706" stroke-width="2"/>
+<text x="1310" y="591" font-size="15" font-weight="700" fill="#111827" text-anchor="middle">Model Registry</text>
+<text x="1310" y="611" font-size="12" fill="#4b5563" text-anchor="middle">quality + approval gate</text>
+<circle cx="1423.0" cy="564" r="11" fill="#d97706"/>
+<text x="1423.0" y="568.5" font-size="12" font-weight="700" fill="white" text-anchor="middle">3</text>
+<text x="1020" y="552" font-size="11.5" fill="#92400e" text-anchor="middle">runs the Part 1 Docker image (ECR)</text>
+<path d="M730,458 L730,560" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="733.5" y="501.0" width="61.0" height="18" rx="4" fill="white" opacity="0.95"/>
+<text x="764" y="515.0" font-size="12" fill="#374151" text-anchor="middle" font-style="italic">history</text>
+<path d="M660,458 L660,500 L440,500 L440,560" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M845.0,595 L903.0,595" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M1135.0,595 L1193.0,595" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M440,628 L440,672 L1020,672 L1020,630" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#d)"/>
+<rect x="668.0" y="661" width="124.0" height="18" rx="4" fill="white" opacity="0.95"/>
+<text x="730" y="675" font-size="12" fill="#b45309" text-anchor="middle" font-style="italic">retrain on drift</text>
+<path d="M1270,562 L1270,229 L800,229 L800,180" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#d)"/>
+<rect x="1169.5" y="509.0" width="201.0" height="18" rx="4" fill="white" opacity="0.95"/>
+<text x="1270" y="523.0" font-size="12" fill="#b45309" text-anchor="middle" font-style="italic">deploy: shadow, then canary</text>
+<text x="32" y="746" font-size="12" fill="#4b5563">Numbers match the sections of the document.   Solid arrow = data.   Dashed arrow = control (deploy, retrain).</text>
+</svg>

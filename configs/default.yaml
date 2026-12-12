@@ -1,0 +1,45 @@
+# Default pipeline configuration.
+# Any value can be overridden from the command line, e.g.
+#   paysim train --set model.n_estimators=200 --set split.strategy=time
+
+seed: 42 # single source of randomness: split, model and bootstrap intervals
+
+data:
+  # The assignment asks for the CSV in the project root. If the file is missing
+  # and source_url is set, the pipeline downloads it there first.
+  path: PS_20174392719_1491204439457_log.csv
+  source_url: "https://drive.usercontent.google.com/download?id=12R_T2jYmYFqKxMeZmPuU2b3cVmJ5pX7V&export=download&confirm=t"
+  # Fingerprint of the expected file: a different or corrupted file fails straight away.
+  sha256: "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b"
+
+features:
+  # Same features as the starter notebook. Only amount and type are accepted as raw
+  # inputs; the balance columns are blocked in code (see ALLOWED_FEATURE_COLUMNS).
+  numeric: [amount]
+  add_hour_of_day: true # hour = step % 24
+  categorical:
+    # Fixed category list so the one-hot columns never depend on which values
+    # happen to appear in a batch. Alphabetical order matches pd.get_dummies.
+    type: [CASH_IN, CASH_OUT, DEBIT, PAYMENT, TRANSFER]
+
+split:
+  strategy: random # random (same as the notebook) | time (train on earlier steps, test on later)
+  test_size: 0.2 # share of all rows held out for the final report
+  validation_size: 0.2 # share of the remaining rows used to tune the threshold
+
+model:
+  n_estimators: 100
+  max_samples: auto
+  contamination: 0.005 # only sets IsolationForest's built-in cut-off (score 0.0)
+  n_jobs: -1
+
+threshold:
+  # max_f1: best F1 on the validation split (the notebook's rule, without the leak)
+  # alert_rate: flag this share of payments, e.g. 0.005 = 0.5% (an alert budget, no labels)
+  # fixed: use `value`
+  strategy: max_f1
+  alert_rate: 0.005
+  value: null
+
+output:
+  artifacts_dir: artifacts

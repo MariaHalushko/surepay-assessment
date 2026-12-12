@@ -1,0 +1,21 @@
+# Checks only: lint, tests, and that the Docker image builds. No deployment.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+      - run: docker build --build-arg GIT_COMMIT=${{ github.sha }} -t paysim-pipeline:ci .
