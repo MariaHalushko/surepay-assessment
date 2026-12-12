@@ -21,8 +21,8 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
 
-# ---- runtime stage: only the virtualenv and the config, no build tools ----------------
-FROM python:3.12-slim-bookworm
+# ---- shared runtime: only the virtualenv and the config, no build tools ---------------
+FROM python:3.12-slim-bookworm AS base
 
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
@@ -30,14 +30,26 @@ ENV PATH=/app/.venv/bin:$PATH \
     MPLCONFIGDIR=/tmp/matplotlib \
     PAYSIM_CONFIG=/app/configs/default.yaml
 
-RUN useradd --create-home --uid 1000 app && mkdir /workspace && chown app /workspace
-
 COPY --from=builder /app/.venv /app/.venv
 COPY configs /app/configs
 
+ENTRYPOINT ["paysim"]
+
+# ---- SageMaker jobs: docker build --target sagemaker --platform linux/amd64 . ---------
+# Same code and dependencies. Only the user differs: SageMaker mounts /opt/ml owned by root,
+# and the job already runs isolated on its own instance.
+FROM base AS sagemaker
+USER root
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=${GIT_COMMIT}
+
+# ---- default image: non-root ----------------------------------------------------------
+FROM base
+RUN useradd --create-home --uid 1000 app && mkdir /workspace && chown app /workspace
+
 # /workspace is where data is read from (or downloaded to) and artifacts are written.
 # Mount the project folder here to keep both on the host:
-#   docker run --rm -v "$PWD":/workspace <image>
+#   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/workspace <image>
 WORKDIR /workspace
 USER app
 
@@ -45,5 +57,4 @@ USER app
 ARG GIT_COMMIT=unknown
 ENV GIT_COMMIT=${GIT_COMMIT}
 
-ENTRYPOINT ["paysim"]
 CMD ["train"]

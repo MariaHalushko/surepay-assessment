@@ -1,4 +1,4 @@
-# Checks only: lint, tests, and that the Docker image builds. No deployment.
+# Checks only: lint, tests, and that both Docker images build and run. No deployment.
 name: ci
 
 on:
@@ -18,4 +18,5 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
-      - run: docker build --build-arg GIT_COMMIT=${{ github.sha }} -t paysim-pipeline:ci .
+      - run: make docker-build docker-smoke
+      - run: make sagemaker-smoke

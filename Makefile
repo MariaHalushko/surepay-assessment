@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install run score test lint format check notebook sample-data smoke docker-build docker-run docker-smoke clean
+.PHONY: help install run score test lint format check notebook sample-data smoke docker-build docker-run docker-smoke sagemaker-build sagemaker-smoke clean
 
 DATA_FILE   ?= PS_20174392719_1491204439457_log.csv
 IMAGE       ?= paysim-pipeline
@@ -10,7 +10,7 @@ DOCKER_USER := $(shell id -u):$(shell id -g)
 DOCKER_RUN  := docker run --rm --user $(DOCKER_USER) -v "$(CURDIR)":/workspace
 
 help: ## Show available commands
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
 
 install: ## Create .venv with locked dependencies (incl. dev tools)
 	uv sync --locked
@@ -52,6 +52,14 @@ docker-run: ## Run the full pipeline in Docker (project folder mounted as /works
 docker-smoke: ## Run the pipeline in Docker on synthetic data (no uv needed on the host)
 	$(DOCKER_RUN) --entrypoint python $(IMAGE) -m paysim_pipeline.synthetic --out data/sample.csv
 	$(DOCKER_RUN) $(IMAGE) train --set data.path=data/sample.csv --set data.source_url=null --set data.sha256=null
+
+sagemaker-build: ## Build the image to push for SageMaker jobs (linux/amd64)
+	docker build --platform linux/amd64 --target sagemaker --build-arg GIT_COMMIT=$(GIT_COMMIT) -t $(IMAGE):sagemaker .
+
+# Uses this machine's own architecture: pyarrow crashes in the amd64 emulator on Apple Silicon.
+sagemaker-smoke: ## Run each step in its own container with SageMaker's folder layout (no AWS)
+	docker build --target sagemaker --build-arg GIT_COMMIT=$(GIT_COMMIT) -t $(IMAGE):sagemaker-smoke .
+	./scripts/sagemaker_smoke.sh $(IMAGE):sagemaker-smoke
 
 clean: ## Remove artifacts and caches (keeps the dataset)
 	rm -rf artifacts .pytest_cache .ruff_cache data/sample.csv
