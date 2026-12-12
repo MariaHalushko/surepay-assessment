@@ -47,7 +47,10 @@ def split_data(df: pd.DataFrame, cfg: SplitConfig, *, seed: int) -> DataSplits:
             return _time_split(part, size)
         # Same call as the notebook (no stratification): with validation_size=0 the train
         # and test rows are identical to the notebook's.
-        first, second = train_test_split(part, test_size=size, random_state=seed)
+        try:
+            first, second = train_test_split(part, test_size=size, random_state=seed)
+        except ValueError as exc:  # too few rows to fill both sides
+            raise DataValidationError(f"Cannot split {len(part)} rows: {exc}") from exc
         return first, second
 
     rest, test = _non_empty(*cut(df, cfg.test_size), names=("train", "test"))
