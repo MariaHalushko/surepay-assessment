@@ -63,7 +63,11 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    make_transactions(args.rows, args.seed).to_csv(args.out, index=False)
+    df = make_transactions(args.rows, args.seed)
+    if args.out.suffix == ".parquet":
+        df.to_parquet(args.out, index=False)
+    else:
+        df.to_csv(args.out, index=False)
     print(f"Wrote {args.rows} rows to {args.out}")
 
 

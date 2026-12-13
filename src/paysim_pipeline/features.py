@@ -10,7 +10,7 @@ import numpy as np
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder
 
-from paysim_pipeline.config import STEP_COLUMN, FeatureConfig
+from paysim_pipeline.config import STEP_COLUMN, FeatureConfig, check_allowed_features
 
 
 def step_to_hour(steps: np.ndarray) -> np.ndarray:
@@ -33,6 +33,7 @@ def input_columns(features: FeatureConfig) -> list[str]:
 
 def build_feature_transformer(features: FeatureConfig) -> ColumnTransformer:
     """Output column order: numeric, hour, one-hot (same order as the starter notebook)."""
+    check_allowed_features(features)
     transformers: list[tuple[str, object, list[str]]] = []
     if features.numeric:
         transformers.append(("numeric", "passthrough", list(features.numeric)))

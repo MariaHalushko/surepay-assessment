@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,8 @@ from matplotlib.figure import Figure
 from sklearn.metrics import auc, average_precision_score, precision_recall_curve
 
 from paysim_pipeline.data import DataValidationError
+
+logger = logging.getLogger(__name__)
 
 # Below this many fraud cases in the validation split, a max-F1 threshold is mostly noise.
 MIN_POSITIVES_TO_TUNE = 30
@@ -67,11 +70,15 @@ def select_threshold_alert_rate(scores: np.ndarray, alert_rate: float) -> Thresh
     team usually runs a model: from how many alerts the analysts can review.
     """
     threshold = float(np.quantile(scores, 1 - alert_rate))
-    return ThresholdSelection(
-        threshold=threshold,
-        strategy="alert_rate",
-        alert_rate=float((np.asarray(scores) >= threshold).mean()),
-    )
+    achieved = float((np.asarray(scores) >= threshold).mean())
+    if achieved > 2 * alert_rate:
+        logger.warning(
+            "Alert budget is %.4f%% but %.4f%% of validation rows are flagged: many rows "
+            "share the same score",
+            100 * alert_rate,
+            100 * achieved,
+        )
+    return ThresholdSelection(threshold=threshold, strategy="alert_rate", alert_rate=achieved)
 
 
 @dataclass(frozen=True)
@@ -116,7 +123,8 @@ def evaluate(
         # Headline ranking metric. lift = how many times better than a random ranking.
         average_precision=average_precision,
         lift_over_random=average_precision / positive_rate,
-        # Trapezoid area under the PR curve, as the notebook computed it (slightly optimistic).
+        # Trapezoid area under the PR curve, as the notebook computed it. It
+        # interpolates between points, so it can differ a little from average precision.
         pr_auc_notebook=float(auc(recall_curve, precision_curve)),
         bootstrap_95ci=_bootstrap_ci(tp, fp, fn, tn, seed),
     )
@@ -124,6 +132,12 @@ def evaluate(
         # The simplest possible rule: rank payments by amount. The model should beat it.
         metrics["baseline_amount_average_precision"] = float(
             average_precision_score(y_true, baseline_scores)
+        )
+        # Same rule at the model's own operating point: flag the same number of payments.
+        top = np.argsort(-np.asarray(baseline_scores), kind="stable")[: tp + fp]
+        baseline_tp = int((y_true[top] == 1).sum())
+        metrics["baseline_amount_at_same_alerts"] = _rates(
+            baseline_tp, len(top) - baseline_tp, positives - baseline_tp
         )
     return EvaluationResult(metrics, precision_curve, recall_curve)
 
@@ -141,6 +155,9 @@ def _bootstrap_ci(tp: int, fp: int, fn: int, tn: int, seed: int) -> dict[str, li
 
     Resampling test rows with replacement is the same as drawing new confusion-matrix
     counts from a multinomial, which takes milliseconds instead of minutes on 1.3M rows.
+
+    The intervals cover test-set sampling only, for this one model and threshold. They treat
+    rows as independent and leave out how much a retrain with another seed would change.
     """
     counts = np.array([tp, fp, fn, tn])
     draws = np.random.default_rng(seed).multinomial(

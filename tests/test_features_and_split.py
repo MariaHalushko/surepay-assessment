@@ -4,9 +4,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from paysim_pipeline.config import FeatureConfig, SplitConfig
+from paysim_pipeline.config import FeatureConfig, ModelConfig, SplitConfig
 from paysim_pipeline.data import DataValidationError
 from paysim_pipeline.features import build_feature_transformer
+from paysim_pipeline.model import build_pipeline
 from paysim_pipeline.split import split_data
 
 NOTEBOOK_FEATURES = [
@@ -80,3 +81,44 @@ def test_empty_split_fails_with_a_clear_error(transactions: pd.DataFrame) -> Non
     one_hour = transactions.head(100).assign(step=5)
     with pytest.raises(DataValidationError, match="split is empty"):
         split_data(one_hour, SplitConfig(strategy="time"), seed=42)
+
+
+def test_time_split_sizes_and_summary(transactions: pd.DataFrame) -> None:
+    splits = split_data(transactions, SplitConfig(strategy="time"), seed=0)
+    summary = splits.summary()
+    # Every row lands somewhere: a wrong comparison at the cut would drop a whole hour.
+    assert sum(s["rows"] for s in summary.values()) == len(transactions)
+    assert summary["test"]["rows"] / len(transactions) == pytest.approx(0.2, abs=0.01)
+    assert summary["train"]["positive_rate"] == splits.train["isFraud"].mean()
+
+
+def test_seed_changes_the_random_split(transactions: pd.DataFrame) -> None:
+    a, b = (split_data(transactions, SplitConfig(), seed=seed) for seed in (1, 2))
+    assert not a.test.index.equals(b.test.index)
+
+
+def test_too_few_rows_fail_with_a_clear_error(transactions: pd.DataFrame) -> None:
+    with pytest.raises(DataValidationError, match="Cannot split 1 rows"):
+        split_data(transactions.head(1), SplitConfig(), seed=0)
+
+
+# ----------------------------------------------------------------------------- model
+
+
+def test_config_reaches_the_forest() -> None:
+    cfg = ModelConfig(n_estimators=7, max_samples=64, contamination=0.1, n_jobs=1)
+    forest = build_pipeline(FeatureConfig(), cfg, seed=3).named_steps["model"].get_params()
+    wanted = {**cfg.model_dump(), "random_state": 3}
+    assert {k: forest[k] for k in wanted} == wanted
+
+
+def test_hour_can_be_switched_off() -> None:
+    transformer = build_feature_transformer(FeatureConfig(add_hour_of_day=False))
+    transformer.fit(_frame(["DEBIT"], [1]))
+    assert "hour" not in transformer.get_feature_names_out()
+
+
+def test_one_hot_order_follows_the_config() -> None:
+    features = FeatureConfig(categorical={"type": ("PAYMENT", "DEBIT")})
+    transformer = build_feature_transformer(features).fit(_frame(["DEBIT"], [1]))
+    assert list(transformer.get_feature_names_out())[-2:] == ["type_PAYMENT", "type_DEBIT"]

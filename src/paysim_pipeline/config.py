@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -22,7 +22,9 @@ STEP_COLUMN = "step"  # hours since the simulation started
 # simulator cancelled fraudulent transactions, so they leak the label; isFraud is the
 # label; isFlaggedFraud is the simulator's own rule; the name columns are account ids.
 # This guard lives in code on purpose: a config change cannot switch it off.
-ALLOWED_FEATURE_COLUMNS: frozenset[str] = frozenset({"amount", "type"})
+ALLOWED_NUMERIC_COLUMNS: frozenset[str] = frozenset({"amount"})
+ALLOWED_CATEGORICAL_COLUMNS: frozenset[str] = frozenset({"type"})
+ALLOWED_FEATURE_COLUMNS: frozenset[str] = ALLOWED_NUMERIC_COLUMNS | ALLOWED_CATEGORICAL_COLUMNS
 
 
 class ConfigError(ValueError):
@@ -31,34 +33,46 @@ class ConfigError(ValueError):
 
 class _StrictModel(BaseModel):
     # extra="forbid" turns a typo such as `n_estimator` into an error instead of a silent no-op.
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    # NaN and infinity are refused too: they are never a meaningful setting.
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 
 
 class DataConfig(_StrictModel):
     path: Path
     source_url: str | None = None
-    sha256: str | None = None
+    sha256: Annotated[str, Field(pattern=r"^[0-9a-fA-F]{64}$")] | None = None
 
 
 class FeatureConfig(_StrictModel):
-    numeric: list[str] = Field(default_factory=lambda: ["amount"])
+    numeric: tuple[str, ...] = ("amount",)
     add_hour_of_day: bool = True
-    categorical: dict[str, list[str]] = Field(
-        default_factory=lambda: {"type": ["CASH_IN", "CASH_OUT", "DEBIT", "PAYMENT", "TRANSFER"]}
+    categorical: dict[str, tuple[str, ...]] = Field(
+        default_factory=lambda: {"type": ("CASH_IN", "CASH_OUT", "DEBIT", "PAYMENT", "TRANSFER")}
     )
 
     @model_validator(mode="after")
     def _check_features(self) -> FeatureConfig:
-        used = set(self.numeric) | set(self.categorical)
-        refused = sorted(used - ALLOWED_FEATURE_COLUMNS)
-        if refused:
-            raise ValueError(
-                f"These columns are not allowed as features: {refused}. "
-                f"Allowed: {sorted(ALLOWED_FEATURE_COLUMNS)}, plus add_hour_of_day."
-            )
-        if not used and not self.add_hour_of_day:
+        check_allowed_features(self)
+        if len(set(self.numeric)) != len(self.numeric):
+            raise ValueError(f"Duplicate numeric features: {list(self.numeric)}")
+        if not self.numeric and not self.categorical and not self.add_hour_of_day:
             raise ValueError("At least one feature must be configured")
         return self
+
+
+def check_allowed_features(features: FeatureConfig) -> None:
+    """The leakage guard. Runs when the config is loaded and again when the model is built,
+    so a config object changed from Python cannot get around it either."""
+    refused = sorted(
+        (set(features.numeric) - ALLOWED_NUMERIC_COLUMNS)
+        | (set(features.categorical) - ALLOWED_CATEGORICAL_COLUMNS)
+    )
+    if refused:
+        raise ValueError(
+            f"These columns are not allowed as features: {refused}. "
+            f"Allowed: numeric {sorted(ALLOWED_NUMERIC_COLUMNS)}, "
+            f"categorical {sorted(ALLOWED_CATEGORICAL_COLUMNS)}, plus add_hour_of_day."
+        )
 
 
 class SplitConfig(_StrictModel):
@@ -69,9 +83,18 @@ class SplitConfig(_StrictModel):
 
 class ModelConfig(_StrictModel):
     n_estimators: int = Field(default=100, gt=0)
-    max_samples: int | float | Literal["auto"] = "auto"
-    contamination: float | Literal["auto"] = 0.005
+    # Same limits as scikit-learn, checked here so a bad value fails before the data is loaded.
+    max_samples: (
+        Annotated[int, Field(ge=1)] | Annotated[float, Field(gt=0, le=1)] | Literal["auto"]
+    ) = "auto"
+    contamination: Annotated[float, Field(gt=0, le=0.5)] | Literal["auto"] = 0.005
     n_jobs: int = -1
+
+    @model_validator(mode="after")
+    def _check_n_jobs(self) -> ModelConfig:
+        if self.n_jobs == 0:
+            raise ValueError("model.n_jobs must not be 0 (use -1 for all cores)")
+        return self
 
 
 class ThresholdConfig(_StrictModel):
@@ -95,7 +118,7 @@ class OutputConfig(_StrictModel):
 
 
 class PipelineConfig(_StrictModel):
-    seed: int = 42
+    seed: int = Field(default=42, ge=0, lt=2**32)
     data: DataConfig
     features: FeatureConfig = Field(default_factory=FeatureConfig)
     split: SplitConfig = Field(default_factory=SplitConfig)
@@ -128,14 +151,20 @@ def apply_override(raw: dict[str, Any], override: str) -> None:
         node = node.setdefault(part, {})
         if not isinstance(node, dict):
             raise ConfigError(f"Cannot override inside non-mapping key: {key!r}")
-    node[parts[-1]] = yaml.safe_load(value)
+    try:
+        node[parts[-1]] = yaml.safe_load(value)
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"Override value is not valid YAML: {override!r}") from exc
 
 
 def load_config(path: str | Path, overrides: Iterable[str] = ()) -> PipelineConfig:
     path = Path(path)
     if not path.is_file():
         raise ConfigError(f"Config file not found: {path}")
-    raw = yaml.safe_load(path.read_text()) or {}
+    try:
+        raw = yaml.safe_load(path.read_text()) or {}
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"Config file is not valid YAML: {path}\n{exc}") from exc
     if not isinstance(raw, dict):
         raise ConfigError(f"Config file must contain a mapping: {path}")
     for override in overrides:
